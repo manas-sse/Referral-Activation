@@ -3,6 +3,16 @@
 Context for Claude Code working in this repo. Read `HANDOVER.md` for the human
 view; this file is the working context — conventions, traps, and what to verify.
 
+## Read these first
+
+| Document | When |
+|---|---|
+| `docs/DEFINITIONS.md` | **Authoritative for every metric.** Before quoting or changing a number. |
+| `docs/DECISIONS.md` | Before reopening any design choice — most were made against a measured alternative and the number is recorded. |
+| `docs/CONTEXT.md` | Business and warehouse knowledge: table quirks, coverage gaps, findings. Not derivable from the code. |
+| `docs/DATA_CONTRACT.md` | The extracts, column by column. |
+| `HANDOVER.md` | The human view: access, open items, what to strip before sharing the folder. |
+
 ## What this is
 
 A static stakeholder dashboard tracking how SolarSquare's installed customer
@@ -39,7 +49,7 @@ both numbers.
 
 ```bash
 python etl/build.py --sample          # synthetic, no Metabase
-python etl/build.py                   # live, public tier, ~4-8 min
+python etl/build.py                   # live, public tier, 10-20 min
 python etl/build.py --mode gated      # adds the identity columns
 serve.bat                             # http://localhost:8771
 ```
@@ -113,6 +123,25 @@ newline and breaks the JS string literal. Check the file parses afterwards.
   measured consequence. Look at `git log` for the established voice.
 - Dashboard copy is one faded line per card, with detail in a `title` tooltip —
   not paragraphs. Explanatory text is `var(--text-3)` so numbers carry weight.
+
+## Known operational problem
+
+The daily Action failed on **9 of 30 runs** (Nov–Dec 2026), always on the
+*Build datasets from Metabase* step, always the referrals extract. It is
+intermittent — the same SQL rerun moments later succeeds. A 400 from
+`/api/dataset` carrying `"status":"failed"` is the query dying, not a malformed
+request, and `metabase.py` now retries those with 5/20/45s jittered backoff.
+Whether that is enough is **not yet proven** — check the run history before
+assuming it is fixed, and do not read a quiet week as a fix.
+
+The installations extract is the slow one: **324s for 29 pages** (~11s/page)
+against the referrals extract's ~2s/page. If a timeout has to be chased, start
+there.
+
+A full build is **10–20 minutes** and growing with the base (56,097 customers
+and 72,099 referral offsets in Dec 2026, up from ~47k and ~56k in September).
+Budget for that before starting one; do not run two at once, as they race on
+`web/data/`.
 
 ## Current state
 

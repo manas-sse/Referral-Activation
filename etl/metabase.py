@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import random
 import sys
 import time
 from typing import Any, Iterable
@@ -22,6 +23,11 @@ EXPORT_ENDPOINT = "/api/dataset/json"
 
 # /api/dataset hard-caps at 2000 rows regardless of the constraints we send.
 PAGE_SIZE = 2000
+
+# Retry policy. A full build pages ~56k installation rows and ~56k referral
+# rows; one page failing used to lose the whole 6-10 minute refresh.
+RETRIES = 4
+BACKOFF_SECONDS = (5, 20, 45)
 
 
 class MetabaseError(RuntimeError):
@@ -56,14 +62,14 @@ class Metabase:
     def _request(self, method: str, path: str, **kwargs: Any) -> requests.Response:
         url = f"{self.base_url}{path}"
         last_err: Exception | None = None
-        for attempt in range(3):
+        for attempt in range(RETRIES):
             try:
                 resp = self.session.request(
                     method, url, timeout=self.timeout, **kwargs
                 )
             except requests.RequestException as exc:
                 last_err = exc
-                time.sleep(2 ** attempt)
+                self._backoff(attempt)
                 continue
             if resp.status_code == 401:
                 raise MetabaseError(
@@ -88,14 +94,38 @@ class Metabase:
                 )
             if resp.status_code >= 500:
                 last_err = MetabaseError(f"{resp.status_code} from {path}")
-                time.sleep(2 ** attempt)
+                self._backoff(attempt)
+                continue
+            # A 400 from /api/dataset carrying "status":"failed" is the QUERY
+            # dying, not a malformed request -- the warehouse timed out or the
+            # connection dropped mid-execution. It is intermittent: the daily
+            # Action failed this way on 9 of 30 runs (Nov-Dec 2026), always on
+            # the referrals extract, while the same SQL run again moments later
+            # succeeds. Retry it. A genuine SQL error has the same shape, so it
+            # is retried too -- that costs a few seconds and still raises the
+            # same message, which is the right trade against losing a refresh.
+            if resp.status_code == 400 and '"status":"failed"' in resp.text:
+                last_err = MetabaseError(f"400 from {path}: {resp.text[:300]}")
+                self._backoff(attempt)
                 continue
             if not resp.ok:
                 raise MetabaseError(
                     f"{resp.status_code} from {path}: {resp.text[:500]}"
                 )
             return resp
-        raise MetabaseError(f"Gave up on {path} after 3 attempts: {last_err}")
+        raise MetabaseError(f"Gave up on {path} after {RETRIES} attempts: {last_err}")
+
+    @staticmethod
+    def _backoff(attempt: int) -> None:
+        """Wait before retrying.
+
+        The old 1-2-4s was useless against this failure mode: a warehouse that
+        just timed out on a heavy page is still busy a second later. These waits
+        are long enough for contention to clear, and jittered so that a retry
+        does not land in step with whatever else is hammering the instance.
+        """
+        time.sleep(BACKOFF_SECONDS[min(attempt, len(BACKOFF_SECONDS) - 1)]
+                   + random.uniform(0, 3))
 
     def get(self, path: str, **params: Any) -> Any:
         return self._request("GET", path, params=params or None).json()

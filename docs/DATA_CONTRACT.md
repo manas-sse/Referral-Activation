@@ -73,7 +73,7 @@ A blank role means no employee was involved — the customer referred on their
 own. So `Referral - Existing Cx` with no role maps to **Customer direct**, not
 to Others.
 
-Buckets live in `etl/source_map.json` and flow to the dashboard through
+Buckets live in `etl/sub_channel_map.json` and flow to the dashboard through
 `meta.json`, so adding one does not need a code change. Unrecognised values
 land in Others **and** are reported in the build log and the dashboard footer.
 

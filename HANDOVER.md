@@ -71,8 +71,9 @@ python etl/build.py                # public tier, 24-month lookback
 python etl/build.py --mode gated   # adds SSEID, customer name, SC email, Champion
 ```
 
-A full build takes **4–8 minutes**, almost all of it paging ~56k referral rows
-out of Metabase.
+A full build takes **10–20 minutes**, almost all of it paging the install base
+and referrals out of Metabase, and it grows with the base. Do not run two at
+once — they race on `web/data/`.
 
 > Port 8771, not 8765 — another project on the original dev machine held 8765.
 > The port appears **twice** in `.claude/launch.json` (`port` and inside
@@ -232,8 +233,9 @@ the Activation Speed tab's cumulative curve to compare cohorts fairly: at day
 | **Cx Recommended** | Placeholder. Source explored but not wired: `public.new_nps_response_live`, question `how_likely_are_you_to_recommend_...`, 0–10, joined on `sse_id`. ~8.1% of the base had answered; 91.5% of those scored 9–10. |
 | **`GITHUB_TOKEN` in `.env`** | Empty. Only raises the GitHub API rate limit from 60/hr for CI polling. Harmless. |
 | **`docs/schema_db2.json` in git history** | Still there on the public repo. See §1. |
+| **Four unmapped referrer roles** | The 18 Dec build warned that `SSE Admin` (15), `RM TL` (15), `RM` (9) and `RM Head` (1) are falling into the **Others** Sub-Channel — 40 referrals, new since September. They look Sales-adjacent. Mapping them in `etl/sub_channel_map.json` is a **definitional change that moves published numbers**, so it was left for the new owner to decide. The build logs this warning on every run by design. |
 | **Cloudflare Access (Stage 3)** | Not done. It is the way to retire the public/gated split — see `docs/DEPLOY.md`. |
-| **Daily run reliability** | Run #79 (19 Nov) failed on the Metabase step; #78 and #80 passed. The deploy correctly skipped, so the site served the previous day's data. Watch for a pattern — a recurring failure is likely the Cloudflare timeout. |
+| **Daily run reliability** | **There is a pattern.** The Action failed on **9 of its last 30 runs** — #79, #82, #83, #87, #91, #95, #97, #101, #106 — always the *Build datasets from Metabase* step, always the referrals extract. Intermittent: the same SQL rerun moments later succeeds. `etl/metabase.py` now retries transient query failures with 5/20/45s backoff (Dec 2026); **this is not yet proven to fix it.** Check the run history before assuming it is solved. The deploy correctly skips on failure, so a failed day just serves the previous day's data. |
 
 ---
 
@@ -243,6 +245,8 @@ the Activation Speed tab's cumulative curve to compare cohorts fairly: at day
 |---|---|
 | `README.md` | What it is, quick start, the four tabs |
 | `docs/DEFINITIONS.md` | **Authoritative.** Every metric, every window, every bucket, with the validation runs. Read before quoting a number. |
+| `docs/DECISIONS.md` | Every design choice, why it was made, and the measured alternative it beat. Read before reopening one. |
+| `docs/CONTEXT.md` | The business and warehouse knowledge behind it all — table quirks, coverage gaps, and the findings from the analysis work. |
 | `docs/DATA_CONTRACT.md` | The two extracts, column by column, and everything derived in the ETL |
 | `docs/DEPLOY.md` | The privacy tiers, the three deployment stages, what the workflow refuses to do |
 | `CLAUDE.md` | Context for Claude Code working in this repo |

@@ -46,6 +46,11 @@ invisible in git.
 
 If you work with Claude Code, **[CLAUDE.md](CLAUDE.md)** is its context file.
 
+| Also read | For |
+|---|---|
+| [docs/DECISIONS.md](docs/DECISIONS.md) | Why each choice was made, and the alternative it beat |
+| [docs/CONTEXT.md](docs/CONTEXT.md) | The business and warehouse knowledge behind it |
+
 ---
 
 ## Definitions
