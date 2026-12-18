@@ -20,8 +20,13 @@ base converts into referrers. Metabase → GitHub Actions → static JSON → Gi
 Pages. No server, no database connection from the browser, no API key anywhere
 near the client.
 
-Live: <https://yashk-sse.github.io/Referral-Activation/> (repo path is
-case-sensitive). Repo is **public**.
+Live: <https://manas-sse.github.io/Referral-Activation/> (repo path is
+case-sensitive). Repo is `manas-sse/Referral-Activation` and is **public**.
+
+> It was transferred from `yashk-SSE` on 18 Dec 2026. GitHub redirects the git
+> remote, but **GitHub Pages does not** — the old
+> `yashk-sse.github.io/Referral-Activation/` now returns 404. Any bookmark,
+> link or doc still pointing there is dead.
 
 ## Ground rules
 

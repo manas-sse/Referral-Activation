@@ -2,10 +2,17 @@
 
 Everything a new owner needs. Read §1 and §2 before you share or run anything.
 
-**Live:** <https://yashk-sse.github.io/Referral-Activation/> — the repo path is
+**Live:** <https://manas-sse.github.io/Referral-Activation/> — the repo path is
 case-sensitive and needs the trailing slash.
-**Repo:** <https://github.com/yashk-SSE/Referral-Activation> (**public**)
-**Built by:** Yash Khandelwal (yash.k@solarsquare.in), Sep–Nov 2026.
+**Repo:** <https://github.com/manas-sse/Referral-Activation> (**public**)
+**Built by:** Yash Khandelwal (yash.k@solarsquare.in), Sep–Dec 2026.
+
+> **The repo was transferred from `yashk-SSE` to `manas-sse` on 18 Dec 2026.**
+> GitHub redirects the git remote, so an old clone keeps pushing, but **Pages
+> does not redirect**: `yashk-sse.github.io/Referral-Activation/` now returns
+> **404**. Re-share the new URL with anyone holding the old one, and run
+> `git remote set-url origin https://github.com/manas-sse/Referral-Activation.git`
+> in any existing clone.
 
 ---
 
